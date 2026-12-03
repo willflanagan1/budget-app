@@ -14,7 +14,6 @@ import {
   type CategoryMonthlyTrend,
 } from '@budget/shared';
 import { BucketDot } from '@/components/BucketDot';
-import { Panel } from '@/components/ui/Panel';
 import type { InsightsDrillDownFilter } from './AskMoneyBar';
 
 interface Props {
@@ -36,7 +35,7 @@ export function CategoryTrendsTab({ months, trends, onDrillDown }: Props) {
 
   return (
     <div className="space-y-6">
-      <Panel title="Category Spending by Month">
+      <section className="surface-panel overflow-hidden rounded-xl">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
@@ -109,7 +108,7 @@ export function CategoryTrendsTab({ months, trends, onDrillDown }: Props) {
             </tbody>
           </table>
         </div>
-      </Panel>
+      </section>
 
       <section className="surface-panel rounded-xl p-5">
         <div className="mb-4 flex items-baseline justify-between">

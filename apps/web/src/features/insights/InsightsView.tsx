@@ -89,23 +89,35 @@ export function InsightsView({ budgetMonth, onDrillDown }: Props) {
 
         {overview && (
           <span className="num text-xs text-[var(--text-muted)]">
-            Last 30d Flex:{' '}
-            <strong className="font-semibold text-[var(--text-primary)]">
-              {formatCents(overview.rolling30FlexCents, { hideDecimalsIfWhole: true })}
-            </strong>
-            {rollingDeltaPct !== null && (
-              <span
-                className={`ml-1.5 font-medium ${
-                  rollingDeltaPct > 10
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : rollingDeltaPct < -5
-                      ? 'text-[var(--accent-text)]'
-                      : 'text-[var(--text-muted)]'
-                }`}
-              >
-                ({rollingDeltaPct > 0 ? `+${rollingDeltaPct}%` : `${rollingDeltaPct}%`} vs prior
-                30d)
-              </span>
+            {subTab === 'recurring' ? (
+              <>
+                Est. recurring:{' '}
+                <strong className="font-semibold text-[var(--text-primary)]">
+                  {formatCents(overview.totalMonthlyRecurringCents, { hideDecimalsIfWhole: true })}
+                  /mo
+                </strong>
+              </>
+            ) : (
+              <>
+                Last 30d Flex:{' '}
+                <strong className="font-semibold text-[var(--text-primary)]">
+                  {formatCents(overview.rolling30FlexCents, { hideDecimalsIfWhole: true })}
+                </strong>
+                {rollingDeltaPct !== null && (
+                  <span
+                    className={`ml-1.5 font-medium ${
+                      rollingDeltaPct > 10
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : rollingDeltaPct < -5
+                          ? 'text-[var(--accent-text)]'
+                          : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    ({rollingDeltaPct > 0 ? `+${rollingDeltaPct}%` : `${rollingDeltaPct}%`} vs
+                    prior 30d)
+                  </span>
+                )}
+              </>
             )}
           </span>
         )}
@@ -126,11 +138,7 @@ export function InsightsView({ budgetMonth, onDrillDown }: Props) {
       )}
 
       {subTab === 'recurring' && (
-        <RecurringTab
-          recurring={recurring}
-          totalMonthlyCents={overview?.totalMonthlyRecurringCents ?? 0}
-          onDrillDown={onDrillDown}
-        />
+        <RecurringTab recurring={recurring} onDrillDown={onDrillDown} />
       )}
     </div>
   );

@@ -1,32 +1,14 @@
-import { Repeat } from 'lucide-react';
 import { formatCents, type RecurringCharge } from '@budget/shared';
-import { Panel } from '@/components/ui/Panel';
 import type { InsightsDrillDownFilter } from './AskMoneyBar';
 
 interface Props {
   recurring: RecurringCharge[];
-  totalMonthlyCents: number;
   onDrillDown: (filter: InsightsDrillDownFilter) => void;
 }
 
-export function RecurringTab({ recurring, totalMonthlyCents, onDrillDown }: Props) {
+export function RecurringTab({ recurring, onDrillDown }: Props) {
   return (
-    <Panel
-      title={
-        <>
-          <Repeat className="h-3.5 w-3.5" />
-          Detected Recurring &amp; Subscriptions
-        </>
-      }
-      action={
-        <span className="num text-xs text-[var(--text-secondary)]">
-          Est.{' '}
-          <strong className="font-semibold text-[var(--text-primary)]">
-            {formatCents(totalMonthlyCents, { hideDecimalsIfWhole: true })}/mo
-          </strong>
-        </span>
-      }
-    >
+    <section className="surface-panel overflow-hidden rounded-xl">
       {recurring.length === 0 ? (
         <p className="px-5 py-8 text-center text-xs text-[var(--text-muted)]">
           No recurring charges detected across multiple months yet.
@@ -36,10 +18,10 @@ export function RecurringTab({ recurring, totalMonthlyCents, onDrillDown }: Prop
           <table className="w-full border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[var(--border)] bg-[var(--bg-surface-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                <th className="px-5 py-2">Merchant</th>
-                <th className="px-3 py-2">Category</th>
-                <th className="num px-3 py-2 text-right">Last Charged</th>
-                <th className="num px-5 py-2 text-right">Monthly Est.</th>
+                <th className="px-5 py-2.5">Merchant</th>
+                <th className="px-3 py-2.5">Category</th>
+                <th className="num px-3 py-2.5 text-right">Last Charged</th>
+                <th className="num px-5 py-2.5 text-right">Monthly Est.</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
@@ -72,6 +54,6 @@ export function RecurringTab({ recurring, totalMonthlyCents, onDrillDown }: Prop
           </table>
         </div>
       )}
-    </Panel>
+    </section>
   );
 }
