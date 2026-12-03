@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Light Mode — Slate & Deep Pine */
+    --bg-canvas: #eef2f5;
+    --bg-sidebar: #e5ebf0;
+    --bg-header: rgba(238, 242, 245, 0.88);
+    --bg-surface: #ffffff;
+    --bg-surface-subtle: #f5f8fa;
+    --bg-hover: #f1f5f8;
+    --bg-input: #ffffff;
+
+    /* Inverted Deep Slate-Pine Hero Anchor */
+    --bg-hero: #111d21;
+    --bg-hero-subtle: #18272c;
+    --border-hero: #22353b;
+    --text-hero-primary: #f8fafc;
+    --text-hero-secondary: #9fb2b9;
+    --text-hero-muted: #6f868f;
+
+    /* Borders */
+    --border: #d5dfe6;
+    --border-subtle: #e7edf2;
+
+    /* Text */
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    /* Primary Accent — Deep Pine */
+    --accent: #0f6e5c;
+    --accent-hover: #0b5849;
+    --accent-soft: rgba(15, 110, 92, 0.11);
+    --accent-text: #0d5e4f;
+    --accent-bar: #34d399;
+
+    /* Chart tokens */
+    --chart-grid: #e2e8f0;
+    --chart-tick: #64748b;
+    --chart-bar: #0f6e5c;
+  }
+
+  .dark {
+    /* Dark Mode — Deep Slate & Pine */
+    --bg-canvas: #0c1116;
+    --bg-sidebar: #090d11;
+    --bg-header: rgba(12, 17, 22, 0.88);
+    --bg-surface: #131a22;
+    --bg-surface-subtle: #19222c;
+    --bg-hover: #1c2631;
+    --bg-input: #10161d;
+
+    /* Deep Pine-Tinted Hero Anchor */
+    --bg-hero: #0f2321;
+    --bg-hero-subtle: #142e2b;
+    --border-hero: #1f403c;
+    --text-hero-primary: #f1f5f9;
+    --text-hero-secondary: #9bb8b3;
+    --text-hero-muted: #6b8d87;
+
+    /* Borders */
+    --border: #23303d;
+    --border-subtle: #1c2732;
+
+    /* Text */
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    /* Primary Accent — Pine Emerald */
+    --accent: #10b981;
+    --accent-hover: #059669;
+    --accent-soft: rgba(16, 185, 129, 0.14);
+    --accent-text: #34d399;
+    --accent-bar: #34d399;
+
+    /* Chart tokens */
+    --chart-grid: #1e293b;
+    --chart-tick: #94a3b8;
+    --chart-bar: #10b981;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select:not(:disabled),
+  summary,
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  label:has(> input[type="checkbox"]:not(:disabled)),
+  label:has(> input[type="radio"]:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .surface-panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+}

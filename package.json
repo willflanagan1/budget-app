@@ -1,0 +1,22 @@
+{
+  "name": "budget-app",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,green \"npm run dev -w @budget/api\" \"npm run dev -w @budget/web\"",
+    "dev:api": "npm run dev -w @budget/api",
+    "dev:web": "npm run dev -w @budget/web",
+    "build": "npm run build -w @budget/shared && npm run build -w @budget/api && npm run build -w @budget/web",
+    "typecheck": "npm run typecheck -w @budget/shared && npm run typecheck -w @budget/api && npm run typecheck -w @budget/web",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  }
+}

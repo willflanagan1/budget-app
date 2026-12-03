@@ -1,0 +1,343 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type SortingState,
+} from '@tanstack/react-table';
+import { ArrowLeftRight, Package, Search, X } from 'lucide-react';
+import {
+  BUCKET_LABELS,
+  FLEX_BUCKETS_AZ,
+  formatCents,
+  formatShortMonthLabel,
+  isAmazonPayee,
+  toBudgetMonth,
+  type Category,
+  type FlexBucket,
+  type Transaction,
+} from '@budget/shared';
+import { api } from '@/lib/api';
+import { queryKeys } from '@/lib/queryKeys';
+import { TransactionDrawer } from '@/components/TransactionDrawer';
+import { BucketDot } from '@/components/BucketDot';
+
+interface Props {
+  budgetMonth: string;
+  categories: Category[];
+  initialFilter?: {
+    bucket?: FlexBucket | 'uncategorized';
+    categoryId?: string;
+    search?: string;
+    allMonths?: boolean;
+  } | null;
+  onClearInitialFilter?: () => void;
+}
+
+const columnHelper = createColumnHelper<Transaction>();
+
+export function TransactionsView({
+  budgetMonth,
+  categories,
+  initialFilter,
+  onClearInitialFilter,
+}: Props) {
+  const [scopeAllMonths, setScopeAllMonths] = useState(Boolean(initialFilter?.allMonths));
+  const [search, setSearch] = useState(initialFilter?.search ?? '');
+  const [bucket, setBucket] = useState<string>(initialFilter?.bucket ?? 'all');
+  const [categoryId, setCategoryId] = useState<string>(initialFilter?.categoryId ?? '');
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'transactionDate', desc: true }]);
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+
+  const activeMonth = scopeAllMonths ? undefined : budgetMonth;
+
+  const { data, isLoading } = useQuery({
+    queryKey: queryKeys.transactions({ month: activeMonth, bucket, categoryId, search }),
+    queryFn: () =>
+      api.getTransactions({
+        month: activeMonth,
+        bucket: bucket === 'all' ? undefined : bucket,
+        categoryId: categoryId || undefined,
+        search: search || undefined,
+      }),
+  });
+
+  const rows = data?.transactions ?? [];
+
+  const columns = useMemo(
+    () => [
+      columnHelper.accessor('transactionDate', {
+        header: 'Date',
+        cell: (info) => {
+          const tx = info.row.original;
+          const isShifted = tx.budgetMonth !== toBudgetMonth(tx.transactionDate);
+          return (
+            <div className="num flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+              <span>{tx.transactionDate}</span>
+              {isShifted && (
+                <span
+                  className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
+                  title={`Counted in ${formatShortMonthLabel(tx.budgetMonth)}`}
+                >
+                  <ArrowLeftRight className="h-2.5 w-2.5" />
+                  {formatShortMonthLabel(tx.budgetMonth)}
+                </span>
+              )}
+            </div>
+          );
+        },
+      }),
+      columnHelper.accessor('cleanPayee', {
+        header: 'Merchant',
+        cell: (info) => {
+          const tx = info.row.original;
+          const isAmazon = isAmazonPayee(tx.rawPayee || tx.cleanPayee);
+          return (
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate font-medium text-[var(--text-primary)]">
+                  {tx.cleanPayee}
+                </span>
+                {tx.isPending && (
+                  <span className="rounded bg-[var(--bg-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+                    Pending
+                  </span>
+                )}
+                {isAmazon && !tx.matchedReceiptId && (
+                  <span className="inline-flex items-center gap-0.5 rounded bg-[var(--bg-surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                    <Package className="h-2.5 w-2.5" />
+                    Unmatched
+                  </span>
+                )}
+              </div>
+              {(tx.receiptSummary || tx.memo) && (
+                <p className="truncate text-xs text-[var(--text-muted)]">
+                  {tx.receiptSummary ?? tx.memo}
+                </p>
+              )}
+            </div>
+          );
+        },
+      }),
+      columnHelper.accessor('categoryName', {
+        header: 'Category',
+        cell: (info) => {
+          const tx = info.row.original;
+          if (tx.isTransfer) {
+            return <span className="text-xs text-[var(--text-muted)]">Transfer</span>;
+          }
+          return tx.categoryName ? (
+            <span className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--bg-surface-subtle)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
+              <BucketDot bucket={tx.categoryBucket} />
+              {tx.categoryName}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 text-xs text-rose-700 dark:text-rose-300">
+              <BucketDot bucket={null} />
+              Uncategorized
+            </span>
+          );
+        },
+      }),
+      columnHelper.accessor('accountName', {
+        header: 'Account',
+        cell: (info) => (
+          <span className="hidden text-xs text-[var(--text-muted)] md:inline">
+            {info.getValue() ?? '—'}
+          </span>
+        ),
+      }),
+      columnHelper.accessor('amountCents', {
+        header: () => <div className="text-right">Amount</div>,
+        cell: (info) => {
+          const val = info.getValue();
+          return (
+            <div
+              className={`num text-right text-sm font-medium ${
+                val > 0
+                  ? 'text-[var(--accent-text)]'
+                  : 'text-[var(--text-primary)]'
+              }`}
+            >
+              {formatCents(val, { showSign: val > 0 })}
+            </div>
+          );
+        },
+      }),
+    ],
+    []
+  );
+
+  const table = useReactTable({
+    data: rows,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
+  const hasActiveFilter = bucket !== 'all' || Boolean(categoryId) || Boolean(search);
+
+  const visibleCategories = useMemo(() => {
+    const filtered =
+      bucket === 'all'
+        ? categories
+        : bucket === 'uncategorized'
+          ? []
+          : categories.filter((c) => c.bucket === bucket);
+    return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+  }, [categories, bucket]);
+
+  return (
+    <div className="space-y-4">
+      {/* Compact Filter Bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search merchant, memo, or item..."
+            className="w-full rounded-md border border-[var(--border)] bg-[var(--bg-input)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+          />
+        </div>
+
+        <select
+          value={bucket}
+          onChange={(e) => {
+            const nextBucket = e.target.value;
+            setBucket(nextBucket);
+            if (
+              categoryId &&
+              nextBucket !== 'all' &&
+              !categories.some((c) => c.id === categoryId && c.bucket === nextBucket)
+            ) {
+              setCategoryId('');
+            }
+            onClearInitialFilter?.();
+          }}
+          className="rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+        >
+          <option value="all">All buckets</option>
+          {FLEX_BUCKETS_AZ.map((b) => (
+            <option key={b} value={b}>
+              {BUCKET_LABELS[b]}
+            </option>
+          ))}
+          <option value="uncategorized">Uncategorized</option>
+        </select>
+
+        {bucket !== 'uncategorized' && (
+          <select
+            value={categoryId}
+            onChange={(e) => {
+              setCategoryId(e.target.value);
+              onClearInitialFilter?.();
+            }}
+            className="rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+          >
+            <option value="">All categories</option>
+            {visibleCategories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setScopeAllMonths((v) => !v)}
+          className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            scopeAllMonths
+              ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+              : 'border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          {scopeAllMonths ? 'All months' : formatShortMonthLabel(budgetMonth)}
+        </button>
+
+        {hasActiveFilter && (
+          <button
+            type="button"
+            onClick={() => {
+              setBucket('all');
+              setCategoryId('');
+              setSearch('');
+              onClearInitialFilter?.();
+            }}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          >
+            <X className="h-3.5 w-3.5" /> Clear
+          </button>
+        )}
+      </div>
+
+      {/* Crisp Ledger Table */}
+      <div className="surface-panel overflow-hidden rounded-xl">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              {table.getHeaderGroups().map((hg) => (
+                <tr
+                  key={hg.id}
+                  className="border-b border-[var(--border)] bg-[var(--bg-surface-subtle)]"
+                >
+                  {hg.headers.map((header) => (
+                    <th
+                      key={header.id}
+                      onClick={header.column.getToggleSortingHandler()}
+                      className="cursor-pointer select-none px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    >
+                      {flexRender(header.column.columnDef.header, header.getContext())}
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)]">
+              {isLoading ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+                    Loading transactions...
+                  </td>
+                </tr>
+              ) : table.getRowModel().rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-xs text-[var(--text-muted)]">
+                    No transactions match this filter.
+                  </td>
+                </tr>
+              ) : (
+                table.getRowModel().rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    onClick={() => setSelectedTx(row.original)}
+                    className="cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <td key={cell.id} className="px-4 py-2.5 text-sm">
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <TransactionDrawer
+        transaction={selectedTx}
+        categories={categories}
+        onClose={() => setSelectedTx(null)}
+      />
+    </div>
+  );
+}
