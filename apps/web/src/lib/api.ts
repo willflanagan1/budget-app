@@ -263,4 +263,21 @@ export const api = {
       body: JSON.stringify({ onlyUncategorized }),
     });
   },
+
+  async restoreDatabase(file: File): Promise<{ ok: boolean; bytes: number; restarting: boolean }> {
+    const buf = await file.arrayBuffer();
+    const res = await fetch(`${API_BASE}/api/admin/restore-db`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: buf,
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(
+        typeof body?.error === 'string' ? body.error : `Restore failed (${res.status})`
+      );
+    }
+    return res.json() as Promise<{ ok: boolean; bytes: number; restarting: boolean }>;
+  },
 };

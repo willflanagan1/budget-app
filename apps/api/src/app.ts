@@ -10,6 +10,7 @@ import { SimpleFinConnector } from './integrations/simplefin/connector.js';
 import { handleAppError } from './lib/errors.js';
 import { serveStaticSpa } from './lib/staticSpa.js';
 import { ownerAuthMiddleware } from './middleware/auth.js';
+import { createAdminRoutes } from './routes/admin.js';
 import { createAiRoutes } from './routes/ai.js';
 import { createAuthRoutes } from './routes/auth.js';
 import { createBudgetRoutes } from './routes/budget.js';
@@ -66,6 +67,7 @@ export function createApp() {
   app.route('/api/insights', createInsightsRoutes());
   app.route('/api/connections', createConnectionRoutes());
   app.route('/api/sync', createSyncPipelineRoutes());
+  app.route('/api/admin', createAdminRoutes());
 
   // In single-container cloud deployment, serve the built Vite PWA static assets
   const hasWebBundle = existsSync(resolve(cfg.webDistDir, 'index.html'));

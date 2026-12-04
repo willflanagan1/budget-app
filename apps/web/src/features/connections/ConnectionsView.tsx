@@ -6,6 +6,7 @@ import { CategoryRedoModal } from '@/components/CategoryRedoModal';
 import { AlertBanner } from '@/components/ui/Panel';
 import { AppleCardImportCard } from './AppleCardImportCard';
 import { AutoSyncCard } from './AutoSyncCard';
+import { DatabaseBackupCard } from './DatabaseBackupCard';
 import { GeminiCard } from './GeminiCard';
 import { GmailReceiptsCard } from './GmailReceiptsCard';
 import { SimpleFinCard } from './SimpleFinCard';
@@ -142,6 +143,8 @@ export function ConnectionsView({ initialNotice, onClearNotice }: Props) {
       />
 
       {!isLoading && <SyncAuditLog syncRuns={data?.syncRuns ?? []} />}
+
+      <DatabaseBackupCard onStatus={setStatusMessage} />
 
       <CategoryRedoModal open={redoModalOpen} onClose={() => setRedoModalOpen(false)} />
     </div>

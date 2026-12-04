@@ -63,5 +63,19 @@ describe('API routes & owner auth middleware', () => {
       authenticated: true,
       email: 'owner@example.com',
     });
+
+    // Admin backup/restore endpoints are also strictly gated by owner auth
+    const unauthRestore = await app.request('/api/admin/restore-db', {
+      method: 'POST',
+      body: new Uint8Array(200),
+    });
+    expect(unauthRestore.status).toBe(401);
+
+    const badRestore = await app.request('/api/admin/restore-db', {
+      method: 'POST',
+      headers: { Cookie: `ledger_session=${token}` },
+      body: new Uint8Array(200),
+    });
+    expect(badRestore.status).toBe(400);
   });
 });
