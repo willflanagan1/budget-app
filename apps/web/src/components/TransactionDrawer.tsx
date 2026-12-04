@@ -391,7 +391,7 @@ export function TransactionDrawer({ transaction, categories, onClose }: Props) {
                 type="text"
                 value={cleanPayee}
                 onChange={(e) => setCleanPayee(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-3 py-2 text-base text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none md:text-sm"
               />
             </div>
 
@@ -402,7 +402,7 @@ export function TransactionDrawer({ transaction, categories, onClose }: Props) {
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-3 py-2 text-base text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none md:text-sm"
               >
                 <option value="">Uncategorized</option>
                 {categories.map((cat) => (
@@ -430,7 +430,7 @@ export function TransactionDrawer({ transaction, categories, onClose }: Props) {
                 value={memo}
                 onChange={(e) => setMemo(e.target.value)}
                 placeholder="Optional note..."
-                className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-3 py-2 text-base text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none md:text-sm"
               />
             </div>
           </div>

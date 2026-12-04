@@ -5,10 +5,19 @@ import { formatCents, type AskMoneyResponse, type FlexBucket } from '@budget/sha
 import { api } from '@/lib/api';
 import { SimpleMarkdown } from '@/components/SimpleMarkdown';
 
-const STARTER_PROMPTS = [
-  'What were my biggest Amazon purchases in the last 90 days?',
-  'List my recurring subscriptions and their monthly total',
-  'Where did my Flex spending change most over the last 30 days?',
+const STARTER_PROMPTS: Array<{ label: string; prompt: string }> = [
+  {
+    label: 'Amazon buys (90d)',
+    prompt: 'What were my biggest Amazon purchases in the last 90 days?',
+  },
+  {
+    label: 'Recurring bills',
+    prompt: 'List my recurring subscriptions and their monthly total',
+  },
+  {
+    label: '30d Flex shifts',
+    prompt: 'Where did my Flex spending change most over the last 30 days?',
+  },
 ];
 
 export interface InsightsDrillDownFilter {
@@ -39,7 +48,7 @@ export function AskMoneyBar({
   };
 
   return (
-    <section className="rounded-xl border border-[var(--border-hero)] bg-[var(--bg-hero)] p-4 text-[var(--text-hero-primary)] shadow-sm">
+    <section className="rounded-xl border border-[var(--border-hero)] bg-[var(--bg-hero)] p-3.5 text-[var(--text-hero-primary)] shadow-sm sm:p-4">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -47,18 +56,20 @@ export function AskMoneyBar({
         }}
         className="flex items-center gap-2"
       >
-        <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent-bar)]" />
-        <input
-          type="text"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask your money anything (Amazon items, spending, subscriptions)..."
-          className="flex-1 rounded-md border border-[var(--border-hero)] bg-[var(--bg-hero-subtle)] px-3 py-1.5 text-xs text-[var(--text-hero-primary)] placeholder:text-[var(--text-hero-muted)] focus:border-[var(--accent-bar)] focus:outline-none"
-        />
+        <div className="relative min-w-0 flex-1">
+          <Sparkles className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--accent-bar)]" />
+          <input
+            type="text"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Ask about spending, Amazon, bills..."
+            className="w-full rounded-md border border-[var(--border-hero)] bg-[var(--bg-hero-subtle)] py-1.5 pl-8 pr-3 text-base text-[var(--text-hero-primary)] placeholder:text-[var(--text-hero-muted)] focus:border-[var(--accent-bar)] focus:outline-none md:text-xs"
+          />
+        </div>
         <button
           type="submit"
           disabled={question.trim().length < 3 || askMutation.isPending}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-40 md:py-1.5"
         >
           {askMutation.isPending ? (
             <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -70,28 +81,28 @@ export function AskMoneyBar({
       </form>
 
       {!qaResult && !askMutation.isPending && (
-        <div className="mt-2.5 flex flex-wrap gap-1.5 pl-6">
-          {STARTER_PROMPTS.map((prompt) => (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {STARTER_PROMPTS.map((item) => (
             <button
-              key={prompt}
+              key={item.label}
               type="button"
-              onClick={() => submitQuestion(prompt)}
-              className="rounded-md border border-[var(--border-hero)] bg-[var(--bg-hero-subtle)] px-2.5 py-1 text-[11px] text-[var(--text-hero-secondary)] transition-colors hover:border-[var(--accent-bar)] hover:text-white"
+              onClick={() => submitQuestion(item.prompt)}
+              className="whitespace-nowrap rounded-md border border-[var(--border-hero)] bg-[var(--bg-hero-subtle)] px-2.5 py-1 text-[11px] text-[var(--text-hero-secondary)] transition-colors hover:border-[var(--accent-bar)] hover:text-white"
             >
-              {prompt}
+              {item.label}
             </button>
           ))}
         </div>
       )}
 
       {askMutation.isError && (
-        <p className="mt-2.5 pl-6 text-xs text-rose-400">{askMutation.error.message}</p>
+        <p className="mt-2.5 text-xs text-rose-400">{askMutation.error.message}</p>
       )}
 
       {qaResult && (
         <div className="mt-3 rounded-lg border border-[var(--border-hero)] bg-[var(--bg-hero-subtle)] p-4">
           <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[var(--border-hero)] pb-2">
-            <span className="text-[11px] font-medium text-[var(--text-hero-secondary)]">
+            <span className="min-w-0 truncate text-[11px] font-medium text-[var(--text-hero-secondary)]">
               Answer · {qaResult.question}
             </span>
             <button
@@ -100,7 +111,7 @@ export function AskMoneyBar({
                 setQaResult(null);
                 setQuestion('');
               }}
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[var(--text-hero-muted)] hover:bg-white/10 hover:text-white"
+              className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[var(--text-hero-muted)] hover:bg-white/10 hover:text-white"
               aria-label="Clear answer"
             >
               <X className="h-3.5 w-3.5" />

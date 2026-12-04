@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   createColumnHelper,
@@ -78,6 +78,15 @@ export function TransactionsView({
   const [categoryId, setCategoryId] = useState<string>(initialFilter?.categoryId ?? '');
   const [sorting, setSorting] = useState<SortingState>([{ id: 'transactionDate', desc: true }]);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+
+  useEffect(() => {
+    if (!initialFilter) return;
+    setScopeAllMonths(Boolean(initialFilter.allMonths));
+    setSearch(initialFilter.search ?? '');
+    setBucket(initialFilter.bucket ?? 'all');
+    setCategoryId(initialFilter.categoryId ?? '');
+    onClearInitialFilter?.();
+  }, [initialFilter, onClearInitialFilter]);
 
   const activeMonth = scopeAllMonths ? undefined : budgetMonth;
 
@@ -218,100 +227,117 @@ export function TransactionsView({
 
   return (
     <div className="space-y-4">
-      {/* Compact Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search merchant, memo, or item..."
-            className="w-full rounded-md border border-[var(--border)] bg-[var(--bg-input)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-          />
-        </div>
+      {/* Compact Filter Bar — 2 flush rows on mobile, single row on desktop */}
+      <div className="space-y-2 md:flex md:items-center md:gap-2 md:space-y-0">
+        <div className="flex items-center gap-2 md:contents">
+          <div className="relative min-w-0 flex-1 md:order-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search merchant, item, memo..."
+              className="w-full rounded-md border border-[var(--border)] bg-[var(--bg-input)] py-1.5 pl-8 pr-7 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none md:text-xs"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
 
-        <select
-          value={bucket}
-          onChange={(e) => {
-            const nextBucket = e.target.value;
-            setBucket(nextBucket);
-            if (
-              categoryId &&
-              nextBucket !== 'all' &&
-              !categories.some((c) => c.id === categoryId && c.bucket === nextBucket)
-            ) {
-              setCategoryId('');
-            }
-            onClearInitialFilter?.();
-          }}
-          className="rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
-        >
-          <option value="all">All buckets</option>
-          {FLEX_BUCKETS_AZ.map((b) => (
-            <option key={b} value={b}>
-              {BUCKET_LABELS[b]}
-            </option>
-          ))}
-          <option value="uncategorized">Uncategorized</option>
-        </select>
-
-        {bucket !== 'uncategorized' && (
-          <select
-            value={categoryId}
-            onChange={(e) => {
-              setCategoryId(e.target.value);
-              onClearInitialFilter?.();
-            }}
-            className="rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
-          >
-            <option value="">All categories</option>
-            {visibleCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        )}
-
-        <select
-          value={optionFromSorting(sorting)}
-          onChange={(e) => setSorting(sortingFromOption(e.target.value as MobileSortOption))}
-          aria-label="Sort transactions"
-          className="rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] md:hidden"
-        >
-          <option value="date_desc">Newest</option>
-          <option value="date_asc">Oldest</option>
-          <option value="amount_asc">Largest outflow</option>
-          <option value="amount_desc">Largest inflow</option>
-          <option value="merchant_asc">Merchant A–Z</option>
-        </select>
-
-        <button
-          type="button"
-          onClick={() => setScopeAllMonths((v) => !v)}
-          className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-            scopeAllMonths
-              ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-              : 'border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          {scopeAllMonths ? 'All months' : formatShortMonthLabel(budgetMonth)}
-        </button>
-
-        {hasActiveFilter && (
           <button
             type="button"
-            onClick={() => {
-              setBucket('all');
-              setCategoryId('');
-              setSearch('');
-              onClearInitialFilter?.();
-            }}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            onClick={() => setScopeAllMonths((v) => !v)}
+            className={`shrink-0 rounded-md border px-3 py-2 text-xs font-medium transition-colors md:order-4 md:py-1.5 ${
+              scopeAllMonths
+                ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                : 'border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
           >
-            <X className="h-3.5 w-3.5" /> Clear
+            {scopeAllMonths ? 'All months' : formatShortMonthLabel(budgetMonth)}
           </button>
+        </div>
+
+        <div
+          className={`grid gap-2 md:contents ${
+            bucket === 'uncategorized' ? 'grid-cols-2' : 'grid-cols-3'
+          }`}
+        >
+          <select
+            value={bucket}
+            onChange={(e) => {
+              const nextBucket = e.target.value;
+              setBucket(nextBucket);
+              if (
+                categoryId &&
+                nextBucket !== 'all' &&
+                !categories.some((c) => c.id === categoryId && c.bucket === nextBucket)
+              ) {
+                setCategoryId('');
+              }
+            }}
+            aria-label="Filter by bucket"
+            className="w-full min-w-0 truncate rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2 py-1.5 text-base text-[var(--text-primary)] md:order-2 md:w-auto md:px-2.5 md:text-xs"
+          >
+            <option value="all">Buckets</option>
+            {FLEX_BUCKETS_AZ.map((b) => (
+              <option key={b} value={b}>
+                {BUCKET_LABELS[b]}
+              </option>
+            ))}
+            <option value="uncategorized">Uncategorized</option>
+          </select>
+
+          {bucket !== 'uncategorized' && (
+            <select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              aria-label="Filter by category"
+              className="w-full min-w-0 truncate rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2 py-1.5 text-base text-[var(--text-primary)] md:order-3 md:w-auto md:px-2.5 md:text-xs"
+            >
+              <option value="">Categories</option>
+              {visibleCategories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <select
+            value={optionFromSorting(sorting)}
+            onChange={(e) => setSorting(sortingFromOption(e.target.value as MobileSortOption))}
+            aria-label="Sort transactions"
+            className="w-full min-w-0 truncate rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2 py-1.5 text-base text-[var(--text-primary)] md:hidden"
+          >
+            <option value="date_desc">Newest</option>
+            <option value="date_asc">Oldest</option>
+            <option value="amount_asc">Largest</option>
+            <option value="amount_desc">Inflows</option>
+            <option value="merchant_asc">A–Z</option>
+          </select>
+        </div>
+
+        {hasActiveFilter && (
+          <div className="flex justify-end md:order-5">
+            <button
+              type="button"
+              onClick={() => {
+                setBucket('all');
+                setCategoryId('');
+                setSearch('');
+              }}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] md:py-1.5"
+            >
+              <X className="h-3.5 w-3.5" /> Clear filters
+            </button>
+          </div>
         )}
       </div>
 

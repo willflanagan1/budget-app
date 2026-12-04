@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
@@ -112,6 +112,10 @@ export function App() {
   }
 
   const categories = catData?.categories ?? [];
+
+  const handleClearInitialFilter = useCallback(() => {
+    setTxInitialFilter(null);
+  }, []);
 
   const handleFilterTransactions = (filter: {
     bucket?: FlexBucket | 'uncategorized';
@@ -257,11 +261,10 @@ export function App() {
 
           {activeTab === 'transactions' && (
             <TransactionsView
-              key={`${txInitialFilter?.bucket ?? ''}:${txInitialFilter?.categoryId ?? ''}:${txInitialFilter?.search ?? ''}:${txInitialFilter?.allMonths ? '1' : '0'}`}
               budgetMonth={budgetMonth}
               categories={categories}
               initialFilter={txInitialFilter}
-              onClearInitialFilter={() => setTxInitialFilter(null)}
+              onClearInitialFilter={handleClearInitialFilter}
             />
           )}
 

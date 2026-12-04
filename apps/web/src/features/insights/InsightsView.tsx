@@ -60,8 +60,8 @@ export function InsightsView({ budgetMonth, onDrillDown }: Props) {
     <div className="space-y-5">
       <AskMoneyBar onDrillDown={onDrillDown} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-0.5 text-xs">
+      <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+        <div className="grid w-full grid-cols-3 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-0.5 text-xs md:inline-flex md:w-auto">
           {(
             [
               { id: 'categories', label: 'By Category' },
@@ -76,7 +76,7 @@ export function InsightsView({ budgetMonth, onDrillDown }: Props) {
               key={tab.id}
               type="button"
               onClick={() => setSubTab(tab.id)}
-              className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
+              className={`rounded-md px-2.5 py-1.5 text-center font-medium transition-colors md:px-3 ${
                 subTab === tab.id
                   ? 'bg-[var(--accent)] text-white'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
