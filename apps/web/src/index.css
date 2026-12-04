@@ -8,7 +8,7 @@
     /* Light Mode — Slate & Deep Pine */
     --bg-canvas: #eef2f5;
     --bg-sidebar: #e5ebf0;
-    --bg-header: rgba(238, 242, 245, 0.88);
+    --bg-header: rgba(220, 38, 38, 0.95);
     --bg-surface: #ffffff;
     --bg-surface-subtle: #f5f8fa;
     --bg-hover: #f1f5f8;
@@ -48,7 +48,7 @@
     /* Dark Mode — Deep Slate & Pine */
     --bg-canvas: #0c1116;
     --bg-sidebar: #090d11;
-    --bg-header: rgba(12, 17, 22, 0.88);
+    --bg-header: rgba(185, 28, 28, 0.95);
     --bg-surface: #131a22;
     --bg-surface-subtle: #19222c;
     --bg-hover: #1c2631;

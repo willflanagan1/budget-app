@@ -205,10 +205,10 @@ export function App() {
 
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[var(--border)] bg-[var(--bg-header)] px-4 backdrop-blur-sm sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-red-700 bg-[var(--bg-header)] px-4 text-white backdrop-blur-sm sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="h-2 w-2 rounded-sm bg-[var(--accent)] md:hidden" />
-            <h1 className="text-sm font-semibold text-[var(--text-primary)]">
+            <span className="h-2 w-2 rounded-sm bg-white md:hidden" />
+            <h1 className="text-sm font-semibold text-white">
               {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
             </h1>
           </div>
