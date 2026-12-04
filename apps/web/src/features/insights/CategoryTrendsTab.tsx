@@ -10,6 +10,7 @@ import {
 import {
   BUCKET_LABELS,
   formatCents,
+  formatMonthAbbr,
   formatShortMonthLabel,
   type CategoryMonthlyTrend,
 } from '@budget/shared';
@@ -22,7 +23,27 @@ interface Props {
   onDrillDown: (filter: InsightsDrillDownFilter) => void;
 }
 
+function DeltaLabel({ delta }: { delta: number | null }) {
+  if (delta === null) {
+    return <span className="text-[var(--text-muted)]">—</span>;
+  }
+  return (
+    <span
+      className={
+        delta > 15
+          ? 'font-medium text-rose-600 dark:text-rose-400'
+          : delta < -10
+            ? 'font-medium text-[var(--accent-text)]'
+            : 'text-[var(--text-muted)]'
+      }
+    >
+      {delta > 0 ? `+${delta}%` : `${delta}%`}
+    </span>
+  );
+}
+
 export function CategoryTrendsTab({ months, trends, onDrillDown }: Props) {
+  const latestMonth = months[months.length - 1];
   const monthlyTotals = months.map((m) => {
     const flexCents = trends
       .filter((t) => t.bucket === 'flex')
@@ -36,7 +57,69 @@ export function CategoryTrendsTab({ months, trends, onDrillDown }: Props) {
   return (
     <div className="space-y-6">
       <section className="surface-panel overflow-hidden rounded-xl">
-        <div className="overflow-x-auto">
+        {/* Mobile (<768px): Stacked 2-Band Rows with 4-Column Tabular Strip */}
+        <div className="divide-y divide-[var(--border-subtle)] md:hidden">
+          {trends.length === 0 ? (
+            <p className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+              No category spending recorded yet.
+            </p>
+          ) : (
+            trends.map((row) => {
+              const latestVal = latestMonth ? (row.months[latestMonth] ?? 0) : 0;
+              return (
+                <button
+                  key={row.categoryId ?? 'uncat'}
+                  type="button"
+                  disabled={!row.categoryId}
+                  onClick={() =>
+                    row.categoryId &&
+                    onDrillDown({ categoryId: row.categoryId, allMonths: true })
+                  }
+                  className="block w-full px-4 py-3 text-left transition-colors hover:bg-[var(--bg-hover)] disabled:cursor-default"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="inline-flex min-w-0 items-center gap-2">
+                      <BucketDot bucket={row.bucket} />
+                      <span className="truncate text-sm font-medium text-[var(--text-primary)]">
+                        {row.categoryName}
+                      </span>
+                    </span>
+                    <span className="num flex shrink-0 items-baseline gap-1.5 text-xs">
+                      <strong className="text-sm font-semibold text-[var(--text-primary)]">
+                        {formatCents(latestVal, { hideDecimalsIfWhole: true })}
+                      </strong>
+                      <DeltaLabel delta={row.latestDeltaPercent} />
+                    </span>
+                  </div>
+
+                  <div className="num mt-2 grid grid-cols-4 gap-2 text-xs">
+                    {months.map((m) => (
+                      <div key={m}>
+                        <span className="block text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                          {formatMonthAbbr(m)}
+                        </span>
+                        <span className="text-[var(--text-secondary)]">
+                          {formatCents(row.months[m] ?? 0, { hideDecimalsIfWhole: true })}
+                        </span>
+                      </div>
+                    ))}
+                    <div className="text-right">
+                      <span className="block text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                        Avg
+                      </span>
+                      <span className="font-medium text-[var(--text-primary)]">
+                        {formatCents(row.averageCents, { hideDecimalsIfWhole: true })}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop (>=768px): Full Multi-Month Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] bg-[var(--bg-surface-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -85,23 +168,7 @@ export function CategoryTrendsTab({ months, trends, onDrillDown }: Props) {
                     {formatCents(row.averageCents, { hideDecimalsIfWhole: true })}
                   </td>
                   <td className="num px-5 py-2.5 text-right text-xs">
-                    {row.latestDeltaPercent === null ? (
-                      <span className="text-[var(--text-muted)]">—</span>
-                    ) : (
-                      <span
-                        className={
-                          row.latestDeltaPercent > 15
-                            ? 'font-medium text-rose-600 dark:text-rose-400'
-                            : row.latestDeltaPercent < -10
-                              ? 'font-medium text-[var(--accent-text)]'
-                              : 'text-[var(--text-muted)]'
-                        }
-                      >
-                        {row.latestDeltaPercent > 0
-                          ? `+${row.latestDeltaPercent}%`
-                          : `${row.latestDeltaPercent}%`}
-                      </span>
-                    )}
+                    <DeltaLabel delta={row.latestDeltaPercent} />
                   </td>
                 </tr>
               ))}

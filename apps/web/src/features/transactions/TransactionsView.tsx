@@ -13,6 +13,7 @@ import {
   BUCKET_LABELS,
   FLEX_BUCKETS_AZ,
   formatCents,
+  formatShortDate,
   formatShortMonthLabel,
   isAmazonPayee,
   toBudgetMonth,
@@ -38,6 +39,32 @@ interface Props {
 }
 
 const columnHelper = createColumnHelper<Transaction>();
+
+type MobileSortOption = 'date_desc' | 'date_asc' | 'amount_asc' | 'amount_desc' | 'merchant_asc';
+
+function sortingFromOption(opt: MobileSortOption): SortingState {
+  switch (opt) {
+    case 'date_asc':
+      return [{ id: 'transactionDate', desc: false }];
+    case 'amount_asc':
+      return [{ id: 'amountCents', desc: false }];
+    case 'amount_desc':
+      return [{ id: 'amountCents', desc: true }];
+    case 'merchant_asc':
+      return [{ id: 'cleanPayee', desc: false }];
+    default:
+      return [{ id: 'transactionDate', desc: true }];
+  }
+}
+
+function optionFromSorting(sorting: SortingState): MobileSortOption {
+  const first = sorting[0];
+  if (!first) return 'date_desc';
+  if (first.id === 'transactionDate') return first.desc ? 'date_desc' : 'date_asc';
+  if (first.id === 'amountCents') return first.desc ? 'amount_desc' : 'amount_asc';
+  if (first.id === 'cleanPayee') return 'merchant_asc';
+  return 'date_desc';
+}
 
 export function TransactionsView({
   budgetMonth,
@@ -145,9 +172,7 @@ export function TransactionsView({
       columnHelper.accessor('accountName', {
         header: 'Account',
         cell: (info) => (
-          <span className="hidden text-xs text-[var(--text-muted)] md:inline">
-            {info.getValue() ?? '—'}
-          </span>
+          <span className="text-xs text-[var(--text-muted)]">{info.getValue() ?? '—'}</span>
         ),
       }),
       columnHelper.accessor('amountCents', {
@@ -157,9 +182,7 @@ export function TransactionsView({
           return (
             <div
               className={`num text-right text-sm font-medium ${
-                val > 0
-                  ? 'text-[var(--accent-text)]'
-                  : 'text-[var(--text-primary)]'
+                val > 0 ? 'text-[var(--accent-text)]' : 'text-[var(--text-primary)]'
               }`}
             >
               {formatCents(val, { showSign: val > 0 })}
@@ -180,6 +203,7 @@ export function TransactionsView({
     getSortedRowModel: getSortedRowModel(),
   });
 
+  const sortedRows = table.getRowModel().rows;
   const hasActiveFilter = bucket !== 'all' || Boolean(categoryId) || Boolean(search);
 
   const visibleCategories = useMemo(() => {
@@ -250,6 +274,19 @@ export function TransactionsView({
           </select>
         )}
 
+        <select
+          value={optionFromSorting(sorting)}
+          onChange={(e) => setSorting(sortingFromOption(e.target.value as MobileSortOption))}
+          aria-label="Sort transactions"
+          className="rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] md:hidden"
+        >
+          <option value="date_desc">Newest</option>
+          <option value="date_asc">Oldest</option>
+          <option value="amount_asc">Largest outflow</option>
+          <option value="amount_desc">Largest inflow</option>
+          <option value="merchant_asc">Merchant A–Z</option>
+        </select>
+
         <button
           type="button"
           onClick={() => setScopeAllMonths((v) => !v)}
@@ -278,9 +315,93 @@ export function TransactionsView({
         )}
       </div>
 
-      {/* Crisp Ledger Table */}
+      {/* Responsive Ledger Container */}
       <div className="surface-panel overflow-hidden rounded-xl">
-        <div className="overflow-x-auto">
+        {/* Mobile (<768px): Zero-Swipe 2-Line List Rows */}
+        <div className="divide-y divide-[var(--border-subtle)] md:hidden">
+          {isLoading ? (
+            <p className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+              Loading transactions...
+            </p>
+          ) : sortedRows.length === 0 ? (
+            <p className="px-4 py-10 text-center text-xs text-[var(--text-muted)]">
+              No transactions match this filter.
+            </p>
+          ) : (
+            sortedRows.map((row) => {
+              const tx = row.original;
+              const isShifted = tx.budgetMonth !== toBudgetMonth(tx.transactionDate);
+              const isAmazon = isAmazonPayee(tx.rawPayee || tx.cleanPayee);
+              return (
+                <button
+                  key={row.id}
+                  type="button"
+                  onClick={() => setSelectedTx(tx)}
+                  className="block w-full px-4 py-3 text-left transition-colors hover:bg-[var(--bg-hover)] active:bg-[var(--bg-hover)]"
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-sm font-medium text-[var(--text-primary)]">
+                      {tx.cleanPayee}
+                    </span>
+                    <span
+                      className={`num shrink-0 text-sm font-semibold ${
+                        tx.amountCents > 0
+                          ? 'text-[var(--accent-text)]'
+                          : 'text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {formatCents(tx.amountCents, { showSign: tx.amountCents > 0 })}
+                    </span>
+                  </div>
+
+                  <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[var(--text-muted)]">
+                    <span className="num shrink-0">{formatShortDate(tx.transactionDate)}</span>
+                    {isShifted && (
+                      <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1 py-0.2 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                        <ArrowLeftRight className="h-2.5 w-2.5" />
+                        {formatShortMonthLabel(tx.budgetMonth)}
+                      </span>
+                    )}
+                    <span>·</span>
+                    {tx.isTransfer ? (
+                      <span>Transfer</span>
+                    ) : tx.categoryName ? (
+                      <span className="inline-flex min-w-0 items-center gap-1 text-[var(--text-secondary)]">
+                        <BucketDot bucket={tx.categoryBucket} />
+                        <span className="truncate">{tx.categoryName}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300">
+                        <BucketDot bucket={null} />
+                        Uncategorized
+                      </span>
+                    )}
+                    {tx.isPending && (
+                      <span className="rounded bg-[var(--bg-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+                        Pending
+                      </span>
+                    )}
+                    {isAmazon && !tx.matchedReceiptId && (
+                      <span className="inline-flex items-center gap-0.5 rounded bg-[var(--bg-surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                        <Package className="h-2.5 w-2.5" />
+                        Unmatched
+                      </span>
+                    )}
+                  </div>
+
+                  {(tx.receiptSummary || tx.memo) && (
+                    <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
+                      {tx.receiptSummary ?? tx.memo}
+                    </p>
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop (>=768px): Full Sortable Ledger Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left">
             <thead>
               {table.getHeaderGroups().map((hg) => (
@@ -307,14 +428,14 @@ export function TransactionsView({
                     Loading transactions...
                   </td>
                 </tr>
-              ) : table.getRowModel().rows.length === 0 ? (
+              ) : sortedRows.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-xs text-[var(--text-muted)]">
                     No transactions match this filter.
                   </td>
                 </tr>
               ) : (
-                table.getRowModel().rows.map((row) => (
+                sortedRows.map((row) => (
                   <tr
                     key={row.id}
                     onClick={() => setSelectedTx(row.original)}

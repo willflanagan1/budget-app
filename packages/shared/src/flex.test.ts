@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateFlexSummary,
   formatCents,
+  formatMonthAbbr,
+  formatShortDate,
   getMonthBoundarySuggestion,
   isoDayDiff,
   isoDayDiffAbs,
@@ -23,6 +25,8 @@ describe('money & date helpers', () => {
     expect(isoDayDiff('2026-11-30', '2026-12-03')).toBe(3);
     expect(isoDayDiff('2026-12-03', '2026-11-30')).toBe(-3);
     expect(isoDayDiffAbs('2026-12-03', '2026-11-30')).toBe(3);
+    expect(formatShortDate('2026-12-03')).toBe('Dec 3');
+    expect(formatMonthAbbr('2026-10')).toBe('Oct');
   });
 
   it('resolves default transaction buckets consistently', () => {

@@ -58,6 +58,37 @@ export function formatShortMonthLabel(budgetMonth: string): string {
   });
 }
 
+/** Compact month abbreviation (e.g. "2026-10" -> "Oct") for tight mobile headers. */
+export function formatMonthAbbr(budgetMonth: string): string {
+  const [yStr, mStr] = budgetMonth.split('-');
+  const date = new Date(Date.UTC(Number(yStr), Number(mStr) - 1, 15));
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}
+
+/** Compact calendar date (e.g. "2026-12-03" -> "Dec 3") for mobile rows. */
+export function formatShortDate(isoDate: string): string {
+  const [yStr, mStr, dStr] = isoDate.split('-');
+  const date = new Date(Date.UTC(Number(yStr), Number(mStr) - 1, Number(dStr)));
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** Compact local date+time (e.g. "Dec 3, 6:10 PM") for mobile activity rows. */
+export function formatCompactDateTime(isoTimestamp: string): string {
+  return new Date(isoTimestamp).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 export interface BoundaryShiftSuggestion {
   direction: 'prev' | 'next';
   targetBudgetMonth: string;
