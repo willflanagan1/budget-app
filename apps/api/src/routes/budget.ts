@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { BUDGET_MONTH_REGEX, BudgetMonthConfigSchema } from '@budget/shared';
+import { BUDGET_MONTH_REGEX, BudgetMonthConfigSchema, ISO_DATE_REGEX } from '@budget/shared';
 import { db } from '../db/client.js';
 import { budgetMonths } from '../db/schema.js';
 import { AppError, parseOrThrow } from '../lib/errors.js';
@@ -13,7 +13,9 @@ export function createBudgetRoutes() {
     if (!BUDGET_MONTH_REGEX.test(month)) {
       throw new AppError('Invalid budget month format (expected YYYY-MM)', 400);
     }
-    return c.json(await getFlexMonthSummary(month));
+    const todayParam = c.req.query('today');
+    const todayIso = todayParam && ISO_DATE_REGEX.test(todayParam) ? todayParam : undefined;
+    return c.json(await getFlexMonthSummary(month, todayIso));
   });
 
   app.put('/:month', async (c) => {
@@ -21,6 +23,9 @@ export function createBudgetRoutes() {
     if (!BUDGET_MONTH_REGEX.test(month)) {
       throw new AppError('Invalid budget month format (expected YYYY-MM)', 400);
     }
+
+    const todayParam = c.req.query('today');
+    const todayIso = todayParam && ISO_DATE_REGEX.test(todayParam) ? todayParam : undefined;
 
     const body = await c.req.json();
     const data = parseOrThrow(BudgetMonthConfigSchema, { ...body, budgetMonth: month });
@@ -45,7 +50,7 @@ export function createBudgetRoutes() {
         },
       });
 
-    return c.json(await getFlexMonthSummary(month));
+    return c.json(await getFlexMonthSummary(month, todayIso));
   });
 
   return app;

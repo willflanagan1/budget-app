@@ -33,8 +33,19 @@ export function calculateFlexSummary(params: {
   categories: Category[];
   transactions: Transaction[];
   now?: Date;
+  /** Client local calendar date (YYYY-MM-DD) so UTC servers never roll over early */
+  todayIso?: string;
 }): FlexMonthSummary {
-  const { budgetMonth, config, categories, transactions, now = new Date() } = params;
+  const { budgetMonth, config, categories, transactions, todayIso } = params;
+  const now =
+    todayIso && /^\d{4}-\d{2}-\d{2}$/.test(todayIso)
+      ? new Date(
+          Number(todayIso.slice(0, 4)),
+          Number(todayIso.slice(5, 7)) - 1,
+          Number(todayIso.slice(8, 10)),
+          12
+        )
+      : (params.now ?? new Date());
   const totalDays = daysInBudgetMonth(budgetMonth);
   const currentMonth = getCurrentBudgetMonth(now);
 

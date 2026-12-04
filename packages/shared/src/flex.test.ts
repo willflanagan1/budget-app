@@ -121,4 +121,26 @@ describe('Flex Budgeting engine', () => {
     expect(summary.watchlists).toHaveLength(1);
     expect(summary.watchlists[0]?.percentUsed).toBe(63);
   });
+
+  it('honors explicit client todayIso to avoid UTC date rollover mismatch', () => {
+    const summary = calculateFlexSummary({
+      budgetMonth: '2026-12',
+      config: {
+        budgetMonth: '2026-12',
+        expectedIncomeCents: 688400,
+        fixedTargetCents: 306000,
+        savingsTargetCents: 20000,
+      },
+      categories,
+      transactions: [],
+      // Even if server Date is already Dec 4 in UTC, client local date Dec 3 must win
+      now: new Date(Date.UTC(2026, 11, 4, 4, 0, 0)),
+      todayIso: '2026-12-03',
+    });
+
+    expect(summary.dayOfMonth).toBe(3);
+    expect(summary.daysRemaining).toBe(28);
+    expect(summary.flexBudgetCents).toBe(362400);
+    expect(summary.flexExpectedSpentByTodayCents).toBe(Math.round(362400 * (3 / 31)));
+  });
 });

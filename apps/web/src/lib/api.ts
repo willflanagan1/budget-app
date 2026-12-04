@@ -1,5 +1,6 @@
-import type {
-  Account,
+import {
+  getTodayIsoDate,
+  type Account,
   AiBriefing,
   AskMoneyResponse,
   AuthSessionInfo,
@@ -57,11 +58,13 @@ export const api = {
   },
 
   getBudgetMonth(month: string) {
-    return request<FlexMonthSummary>(`/api/budget/${month}`);
+    const today = getTodayIsoDate();
+    return request<FlexMonthSummary>(`/api/budget/${month}?today=${today}`);
   },
 
   updateBudgetMonth(month: string, config: Omit<BudgetMonthConfig, 'budgetMonth'>) {
-    return request<FlexMonthSummary>(`/api/budget/${month}`, {
+    const today = getTodayIsoDate();
+    return request<FlexMonthSummary>(`/api/budget/${month}?today=${today}`, {
       method: 'PUT',
       body: JSON.stringify(config),
     });

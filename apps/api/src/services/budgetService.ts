@@ -197,7 +197,10 @@ async function resolveBudgetMonthConfig(
   };
 }
 
-export async function getFlexMonthSummary(budgetMonth: string): Promise<FlexMonthSummary> {
+export async function getFlexMonthSummary(
+  budgetMonth: string,
+  todayIso?: string
+): Promise<FlexMonthSummary> {
   const [allCategories, monthTxs] = await Promise.all([
     getAllCategories(),
     getHydratedTransactions(budgetMonth),
@@ -210,6 +213,7 @@ export async function getFlexMonthSummary(budgetMonth: string): Promise<FlexMont
     config,
     categories: allCategories,
     transactions: monthTxs,
+    todayIso,
   });
 }
 
