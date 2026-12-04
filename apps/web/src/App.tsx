@@ -99,6 +99,10 @@ export function App() {
     enabled: isAuthenticated,
   });
 
+  const handleClearInitialFilter = useCallback(() => {
+    setTxInitialFilter(null);
+  }, []);
+
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-xs text-[var(--text-muted)]">
@@ -112,10 +116,6 @@ export function App() {
   }
 
   const categories = catData?.categories ?? [];
-
-  const handleClearInitialFilter = useCallback(() => {
-    setTxInitialFilter(null);
-  }, []);
 
   const handleFilterTransactions = (filter: {
     bucket?: FlexBucket | 'uncategorized';
